@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Terminal de Autoatendimento - Coxinhas</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #d9381e; margin-bottom: 30px; }
+        .card { border: 1px solid #e2e8f0; padding: 20px; border-radius: 8px; margin-bottom: 20px; background-color: #fafafa; }
+        .card h3 { margin-top: 0; color: #4a5568; }
+        label { display: block; margin: 10px 0 5px; font-weight: 600; font-size: 14px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        button { width: 100%; padding: 12px; background-color: #d9381e; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 15px; transition: background 0.2s; }
+        button:hover { background-color: #b82d14; }
+        .btn-estorno { background-color: #4a5568; }
+        .btn-estorno:hover { background-color: #2d3748; }
+        .console { background-color: #1a202c; color: #63b3ed; padding: 15px; border-radius: 6px; font-family: monospace; min-height: 50px; white-space: pre-wrap; margin-top: 20px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); }
+        .checkbox-container { display: flex; align-items: center; margin-top: 15px; }
+        .checkbox-container input { width: auto; margin-right: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🍗 Fábrica de Coxinhas Automática</h1>
+
+    <!-- CARD 1: LOGIN -->
+    <div class="card">
+        <h3>👤 Identificação do Consumidor</h3>
+        <label>Nome do Usuário:</label>
+        <input type="text" id="loginNome" value="João">
+        <label>Senha:</label>
+        <input type="password" id="loginSenha" value="1234">
+        <button onclick="efetuarLogin()">Acessar Perfil (Login)</button>
+    </div>
+
+    <!-- CARD 2: FAZER PEDIDO -->
+    <div class="card">
+        <h3>🛒 Realizar Pedido (Envia dados ao Back)</h3>
+        <label>ID do Cliente Ativo:</label>
+        <input type="number" id="pedidoClienteId" value="1">
+        
+        <label>Selecione o Sabor:</label>
+        <select id="pedidoSabor">
+            <option value="Frango">Frango - R$ 5,00</option>
+            <option value="Catupiry">Catupiry - R$ 6,00</option>
+        </select>
+
+        <label>Quantidade desejada:</label>
+        <input type="number" id="pedidoQuantidade" value="1" min="1">
+
+        <label>Inserir Nota de Dinheiro (Troco Mecânico):</label>
+        <input type="number" id="pedidoNota" value="20" placeholder="Ex: 10, 20, 50">
+
+        <div class="checkbox-container">
+            <input type="checkbox" id="pedidoPromocao">
+            <label for="pedidoPromocao">Aplicar Desconto de Estudante (Strategy Promocional)</label>
+        </div>
+
+        <button onclick="enviarPedido()">Confirmar e Pagar</button>
+    </div>
+
+    <!-- CARD 3: CANCELAMENTOS -->
+    <div class="card">
+        <h3>🔄 Operação Desfazer (Estorno via Command Pattern)</h3>
+        <label>Código do Pedido Ativo (ID Estorno):</label>
+        <input type="number" id="estornoId" placeholder="Insira o ID recebido no comprovante">
+        <button class="btn-estorno" onclick="solicitarEstorno()">Estornar Venda e Devolver Saldo</button>
+    </div>
+
+    <!-- MONITOR DE SAÍDA JSON DO BACK-END -->
+    <h3>🖥️ Resposta em Tempo Real do Back-End (JSON):</h3>
+    <div class="console" id="outputLog">Aguardando operações no terminal...</div>
+</div>
+
+<script>
+    const baseUrl = 'http://localhost:8080/api/coxinhas';
+
+    function mostrarResposta(dados) {
+        document.getElementById('outputLog').innerText = JSON.stringify(dados, null, 2);
+    }
+
+    async function efetuarLogin() {
+        const nome = document.getElementById('loginNome').value;
+        const senha = document.getElementById('loginSenha').value;
+        
+        const params = new URLSearchParams({ nome, senha });
+        const resposta = await fetch(`${baseUrl}/login`, { method: 'POST', body: params });
+        mostrarResposta(await resposta.json());
+    }
+
+    async function enviarPedido() {
+        const clienteId = document.getElementById('pedidoClienteId').value;
+        const sabor = document.getElementById('pedidoSabor').value;
+        const valorNota = document.getElementById('pedidoNota').value;
+        const quantidade = document.getElementById('pedidoQuantidade').value;
+        const usarPromocao = document.getElementById('pedidoPromocao').checked;
+
+        const params = new URLSearchParams({ clienteId, sabor, valorNota, quantidade, usarPromocao });
+        const resposta = await fetch(`${baseUrl}/pedido`, { method: 'POST', body: params });
+        mostrarResposta(await resposta.json());
+    }
+
+    async function solicitarEstorno() {
+        const id = document.getElementById('estornoId').value;
+        if(!id) { alert("Por favor, informe o ID do estorno."); return; }
+        
+        const resposta = await fetch(`${baseUrl}/estorno/${id}`, { method: 'POST' });
+        mostrarResposta(await resposta.json());
+    }
+</script>
+
+</body>
+</html>
